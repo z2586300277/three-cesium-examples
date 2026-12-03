@@ -1359,7 +1359,6 @@ export default [
                 codeUrl: HOST + 'threeExamples/application/z2586300277.js',
                 image: HOST + 'threeExamples/application/z2586300277.jpg',
             },
-
             {
                 id: 'RoboticArmDemo',
                 name: '简易六轴机械臂',
