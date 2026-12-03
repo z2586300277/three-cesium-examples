@@ -1360,7 +1360,7 @@ export default [
                 image: HOST + 'threeExamples/application/z2586300277.jpg',
             },
             {
-                id: 'RoboticArmDemo',
+                id: 'roboticArmDemo',
                 name: '简易六轴机械臂',
                 name_en: 'RoboticArmDemo',
                 author: 'huan_meng_hai_yan',
