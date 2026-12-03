@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<!-- 本地调试版：引用 ../libs/ 本地依赖，离线可跑；上线请用上一级目录的 index.html -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>6轴机械臂搬运 Demo - Three.js</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #1a1d22; }
+  #hud {
+    position: absolute; top: 16px; left: 16px; z-index: 10;
+    font-family: "Microsoft YaHei", sans-serif; color: #e8eaed;
+    background: rgba(20, 24, 30, 0.72); backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 10px;
+    padding: 14px 18px; min-width: 280px; user-select: none;
+  }
+  #hud h1 { font-size: 15px; font-weight: 600; margin-bottom: 8px; letter-spacing: 1px; }
+  #hud .row { font-size: 12.5px; line-height: 1.9; color: #aeb6c2; }
+  #hud .row b { color: #ffb03a; font-weight: 600; }
+  #hud #status { color: #7fd88f; }
+  #tip {
+    position: absolute; bottom: 14px; right: 16px; z-index: 10;
+    font-family: "Microsoft YaHei", sans-serif; font-size: 11.5px; color: rgba(255,255,255,0.4);
+  }
+</style>
+</head>
+<body>
+<div id="hud">
+  <h1>🤖 6轴机械臂搬运工作站</h1>
+  <div class="row">状态：<span id="status">待机中…</span></div>
+  <div class="row">任务：<span id="task">-</span></div>
+  <div class="row">已完成：<b id="count">0</b> 次</div>
+</div>
+<div id="tip">鼠标左键旋转 · 右键平移 · 滚轮缩放</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "../libs/three.module.js",
+    "three/addons/": "../libs/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/OrbitControls.js';
+
+/* ================= 基础参数 ================= */
+const N_TABLES   = 8;      // 台子数量
+const TABLE_R    = 2.7;    // 台子分布半径
+const TABLE_TOP  = 0.92;   // 台面高度
+const L1 = 1.6;            // 大臂长度
+const L2 = 1.5;            // 小臂长度
+const SHOULDER_Y = 1.32;   // 肩关节高度
+const TOOL = 0.62;         // 腕部到夹爪指尖长度
+
+/* ================= 场景 ================= */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a1d22);
+scene.fog = new THREE.Fog(0x1a1d22, 14, 34);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(6.5, 5.2, 8.5);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.0, 0);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.minDistance = 4;
+controls.maxDistance = 22;
+
+/* ================= 光照 ================= */
+scene.add(new THREE.HemisphereLight(0x9fb4cc, 0x2a2620, 0.75));
+const dir = new THREE.DirectionalLight(0xfff2df, 1.6);
+dir.position.set(6, 10, 4);
+dir.castShadow = true;
+dir.shadow.mapSize.set(2048, 2048);
+dir.shadow.camera.left = -9; dir.shadow.camera.right = 9;
+dir.shadow.camera.top = 9;   dir.shadow.camera.bottom = -9;
+scene.add(dir);
+const fill = new THREE.DirectionalLight(0x7fa0ff, 0.35);
+fill.position.set(-6, 5, -6);
+scene.add(fill);
+
+/* ================= 地面 ================= */
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(13, 64),
+  new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: 0.95 })
+);
+floor.rotation.x = -Math.PI/2;
+floor.receiveShadow = true;
+scene.add(floor);
+const grid = new THREE.GridHelper(26, 52, 0x555c66, 0x444a52);
+grid.position.y = 0.01;
+scene.add(grid);
+// 工作区标线
+const ring = new THREE.Mesh(
+  new THREE.RingGeometry(TABLE_R - 1.05, TABLE_R - 0.95, 64),
+  new THREE.MeshBasicMaterial({ color: 0xffb03a, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+);
+ring.rotation.x = -Math.PI/2;
+ring.position.y = 0.02;
+scene.add(ring);
+
+/* ================= 6轴机械臂 ================= */
+// 层级: base(J1 yaw) -> shoulder(J2) -> elbow(J3) -> wrist(J4) -> roll(J5) -> gripper(J6)
+const matBody   = new THREE.MeshStandardMaterial({ color: 0xf07818, roughness: 0.45, metalness: 0.35 }); // 工业橙
+const matDark   = new THREE.MeshStandardMaterial({ color: 0x2e333a, roughness: 0.6,  metalness: 0.5 });
+const matMetal  = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.3,  metalness: 0.8 });
+const matGrip   = new THREE.MeshStandardMaterial({ color: 0x4a515a, roughness: 0.5,  metalness: 0.6 });
+const matRubber = new THREE.MeshStandardMaterial({ color: 0x1c1f23, roughness: 0.9 });
+
+function box(w, h, d, mat, x=0, y=0, z=0) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function cyl(rt, rb, h, mat, x=0, y=0, z=0, axis='y') {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 32), mat);
+  if (axis === 'x') m.rotation.z = Math.PI/2;
+  if (axis === 'z') m.rotation.x = Math.PI/2;
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+// J1 底座
+const j1 = new THREE.Group();
+scene.add(j1);
+j1.add(cyl(0.72, 0.85, 0.16, matDark, 0, 0.08, 0));
+j1.add(cyl(0.5, 0.62, 1.05, matBody, 0, 0.68, 0));
+j1.add(cyl(0.56, 0.56, 0.14, matDark, 0, 1.26, 0));
+// 状态灯
+const beaconMat = new THREE.MeshStandardMaterial({ color: 0x22cc55, emissive: 0x22cc55, emissiveIntensity: 1 });
+const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), beaconMat);
+beacon.position.set(0.3, 1.36, 0.3);
+j1.add(beacon);
+
+// J2 肩关节
+const j2 = new THREE.Group();
+j2.position.set(0, SHOULDER_Y, 0);
+j1.add(j2);
+j2.add(cyl(0.24, 0.24, 0.5, matDark, 0, 0, 0, 'x'));
+j2.add(box(L1, 0.4, 0.36, matBody, L1*0.5, 0, 0));   // 大臂：从肩贯穿到肘
+
+// J3 肘关节
+const j3 = new THREE.Group();
+j3.position.set(L1, 0, 0);
+j2.add(j3);
+j3.add(cyl(0.19, 0.19, 0.44, matDark, 0, 0, 0, 'x'));
+j3.add(box(L2, 0.32, 0.3, matBody, L2*0.5, 0, 0));   // 小臂：从肘贯穿到腕
+
+// J4 腕俯仰
+const j4 = new THREE.Group();
+j4.position.set(L2, 0, 0);
+j3.add(j4);
+j4.add(cyl(0.14, 0.14, 0.36, matDark, 0, 0, 0, 'x'));
+
+// J5 腕滚转
+const j5 = new THREE.Group();
+j4.add(j5);
+j5.add(cyl(0.1, 0.1, 0.22, matMetal, 0.11, 0, 0, 'x'));
+
+// J6 夹爪旋转
+const j6 = new THREE.Group();
+j5.add(j6);
+j6.add(box(0.16, 0.2, 0.3, matMetal, 0.3, 0, 0));      // 安装座
+// 两根手指（沿工具方向 = 本地 +x，张开方向 = 本地 ±z）
+const fingerGeoL = new THREE.BoxGeometry(0.34, 0.07, 0.05);
+const fingerL = new THREE.Mesh(fingerGeoL, matGrip);
+const fingerR = new THREE.Mesh(fingerGeoL, matGrip);
+fingerL.castShadow = fingerR.castShadow = true;
+j6.add(fingerL); j6.add(fingerR);
+const padL = box(0.2, 0.075, 0.02, matRubber, 0, 0, 0);
+const padR = padL.clone();
+fingerL.add(padL); fingerR.add(padR);
+function setFingers(gap) {
+  fingerL.position.set(TOOL - 0.24, 0, gap);
+  fingerR.position.set(TOOL - 0.24, 0, -gap);
+  padL.position.set(-0.075, 0, 0.026);
+  padR.position.set(-0.075, 0, -0.026);
+}
+
+/* ================= 台子与工件 ================= */
+const matTableTop = new THREE.MeshStandardMaterial({ color: 0x5b7a9e, roughness: 0.4, metalness: 0.55 });
+const matTableLeg = new THREE.MeshStandardMaterial({ color: 0x33383f, roughness: 0.6, metalness: 0.4 });
+const objColors = [0xe05656, 0x56b4e0, 0x7fe07a, 0xe0d24f, 0xc96fe0, 0xe08a4a, 0x5ce0c8, 0xe05693];
+
+const tablePos = [];
+for (let i = 0; i < N_TABLES; i++) {
+  const a = (i / N_TABLES) * Math.PI * 2 + Math.PI / N_TABLES;
+  const x = Math.cos(a) * TABLE_R, z = Math.sin(a) * TABLE_R;
+  tablePos.push(new THREE.Vector3(x, 0, z));
+
+  const g = new THREE.Group();
+  const top = cyl(0.58, 0.58, 0.07, matTableTop, 0, TABLE_TOP - 0.035, 0);
+  top.receiveShadow = true;
+  g.add(top);
+  g.add(cyl(0.1, 0.14, TABLE_TOP - 0.07, matTableLeg, 0, (TABLE_TOP - 0.07)/2, 0));
+  g.add(cyl(0.28, 0.32, 0.05, matTableLeg, 0, 0.025, 0));
+  g.position.set(x, 0, z);
+  scene.add(g);
+
+  // 台面编号
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#5b7a9e'; ctx.fillRect(0, 0, 128, 128);
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.font = 'bold 72px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(String(i + 1), 64, 68);
+  const label = new THREE.Mesh(
+    new THREE.CircleGeometry(0.3, 32),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true })
+  );
+  label.rotation.x = -Math.PI/2;
+  label.position.set(x, TABLE_TOP + 0.036, z);
+  scene.add(label);
+}
+
+// 工件（初始 5 个有货、3 个空台）
+const objectsOn = new Array(N_TABLES).fill(null);
+const emptyStart = [2, 5, 7]; // 空台索引
+const OBJ_H = 0.3;
+function objCenterY(t) { return TABLE_TOP + 0.035 + OBJ_H / 2; }
+
+for (let i = 0; i < N_TABLES; i++) {
+  if (emptyStart.includes(i)) continue;
+  const obj = new THREE.Mesh(
+    new THREE.BoxGeometry(OBJ_H, OBJ_H, OBJ_H),
+    new THREE.MeshStandardMaterial({ color: objColors[i], roughness: 0.4, metalness: 0.15 })
+  );
+  obj.castShadow = true; obj.receiveShadow = true;
+  obj.position.set(tablePos[i].x, objCenterY(i), tablePos[i].z);
+  obj.rotation.y = (Math.random() - 0.5) * 0.5;
+  scene.add(obj);
+  objectsOn[i] = obj;
+}
+
+/* ================= 运动学 ================= */
+// 逆解：给定夹爪目标点（指尖），求 J1~J4（J5/J6 固定 0）
+function solveIK(tx, ty, tz) {
+  const j1t = Math.atan2(-tz, tx);
+  const r = Math.hypot(tx, tz);
+  const dy = ty + TOOL - SHOULDER_Y;          // 腕心相对肩关节
+  const d = Math.hypot(r, dy);
+  const c = Math.min(1, Math.max(-1, (d*d - L1*L1 - L2*L2) / (2*L1*L2)));
+  const bend = Math.acos(c);
+  const j3t = -bend;
+  const j2t = Math.atan2(dy, r) + Math.atan2(L2 * Math.sin(bend), L1 + L2 * Math.cos(bend));
+  const j4t = -Math.PI/2 - (j2t + j3t);       // 保持工具竖直向下
+  return { j1: j1t, j2: j2t, j3: j3t, j4: j4t, j5: 0, j6: 0 };
+}
+
+const HOME = { j1: 0, j2: 1.0, j3: -1.9, j4: -Math.PI/2 - (1.0 - 1.9), j5: 0, j6: 0 };
+const GAP_OPEN = 0.24, GAP_CLOSED = 0.155;
+let pose = { ...HOME };
+let gap = GAP_OPEN;
+
+function applyPose(p) {
+  j1.rotation.y = p.j1;
+  j2.rotation.z = p.j2;
+  j3.rotation.z = p.j3;
+  j4.rotation.z = p.j4;
+  j5.rotation.x = p.j5;
+  j6.rotation.y = p.j6;
+}
+
+function poseOver(tableIdx, dy) {
+  const p = tablePos[tableIdx];
+  return solveIK(p.x, objCenterY(tableIdx) + dy, p.z);
+}
+
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = t => t * t * (3 - 2 * t);
+
+/* ================= 状态机 ================= */
+const hudStatus = document.getElementById('status');
+const hudTask = document.getElementById('task');
+const hudCount = document.getElementById('count');
+let carried = null;
+let doneCount = 0;
+let steps = [];
+let stepIdx = -1;
+let stepT = 0;
+let fromPose = null, fromGap = GAP_OPEN;
+let idleTimer = 1.0;
+
+function pickTargets() {
+  const withObj = [], empty = [];
+  for (let i = 0; i < N_TABLES; i++) (objectsOn[i] ? withObj : empty).push(i);
+  const src = withObj[Math.floor(Math.random() * withObj.length)];
+  const dstPool = empty.filter(i => i !== src);
+  const dst = dstPool[Math.floor(Math.random() * dstPool.length)];
+  return { src, dst };
+}
+
+function buildSteps(src, dst) {
+  const above = 0.5;
+  const p = (i, dy) => poseOver(i, dy);
+  return [
+    { dur: 1.8, pose: p(src, above),  gap: GAP_OPEN,   label: `移动到 ${src+1} 号台上方` },
+    { dur: 0.8, pose: p(src, 0),      gap: GAP_OPEN,   label: `下降，对准 ${src+1} 号台工件` },
+    { dur: 0.5, pose: p(src, 0),      gap: GAP_CLOSED, label: `闭合夹爪，抓取工件`,
+      onEnd: () => { carried = objectsOn[src]; objectsOn[src] = null; j6.attach(carried); } },
+    { dur: 0.8, pose: p(src, above),  gap: GAP_CLOSED, label: `提升工件` },
+    { dur: 2.1, pose: p(dst, above),  gap: GAP_CLOSED, label: `搬运至 ${dst+1} 号台上方` },
+    { dur: 0.8, pose: p(dst, 0),      gap: GAP_CLOSED, label: `下降，准备放置` },
+    { dur: 0.5, pose: p(dst, 0),      gap: GAP_OPEN,   label: `张开夹爪，放下工件`,
+      onEnd: () => {
+        scene.attach(carried);
+        carried.position.set(tablePos[dst].x, objCenterY(dst), tablePos[dst].z);
+        objectsOn[dst] = carried; carried = null;
+        doneCount++; hudCount.textContent = doneCount;
+      } },
+    { dur: 0.8, pose: p(dst, above),  gap: GAP_OPEN,   label: `撤回至安全高度` },
+    { dur: 1.5, pose: { ...HOME },    gap: GAP_OPEN,   label: `返回待机位` },
+  ];
+}
+
+function startCycle() {
+  const { src, dst } = pickTargets();
+  hudTask.textContent = `${src+1} 号台 → ${dst+1} 号台`;
+  steps = buildSteps(src, dst);
+  stepIdx = 0; stepT = 0;
+  fromPose = { ...pose }; fromGap = gap;
+  hudStatus.textContent = steps[0].label;
+}
+
+/* ================= 主循环 ================= */
+const clock = new THREE.Clock();
+applyPose(pose); setFingers(gap);
+
+function tick() {
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  if (stepIdx >= 0 && stepIdx < steps.length) {
+    const s = steps[stepIdx];
+    stepT += dt;
+    const k = smooth(Math.min(stepT / s.dur, 1));
+    for (const key of ['j1','j2','j3','j4','j5','j6']) pose[key] = lerp(fromPose[key], s.pose[key], k);
+    gap = lerp(fromGap, s.gap, k);
+    if (stepT >= s.dur) {
+      if (s.onEnd) s.onEnd();
+      stepIdx++;
+      if (stepIdx < steps.length) {
+        fromPose = { ...pose }; fromGap = gap;
+        hudStatus.textContent = steps[stepIdx].label;
+        stepT = 0;
+      } else {
+        stepIdx = -1;
+        idleTimer = 1.4;
+        hudStatus.textContent = '待机中…';
+      }
+    }
+  } else {
+    idleTimer -= dt;
+    if (idleTimer <= 0) startCycle();
+  }
+
+  applyPose(pose);
+  setFingers(gap);
+  beaconMat.emissiveIntensity = stepIdx >= 0 ? (Math.sin(t*10) > 0 ? 1.6 : 0.3) : 0.5;
+  beaconMat.color.setHex(stepIdx >= 0 ? 0xffcc33 : 0x22cc55);
+  beaconMat.emissive.setHex(stepIdx >= 0 ? 0xffcc33 : 0x22cc55);
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+tick();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
