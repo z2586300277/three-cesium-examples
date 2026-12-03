@@ -1364,7 +1364,7 @@ export default [
                 name: '简易六轴机械臂',
                 name_en: 'RoboticArmDemo',
                 author: 'huan_meng_hai_yan',
-                codeUrl: HOST + 'threeExamples/application/RoboticArm.html',
+                htmlUrl: HOST + 'threeExamples/application/RoboticArm.html',
                 image: HOST + 'threeExamples/application/RoboticArm.webp',
             },
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 本地调试版：引用 ../libs/ 本地依赖，离线可跑；上线请用上一级目录的 index.html -->
+<!-- 上线版：CDN importmap（threejs.org），符合 three-cesium-examples 案例站发布规范 -->
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -34,18 +34,20 @@
 </div>
 <div id="tip">鼠标左键旋转 · 右键平移 · 滚轮缩放</div>
 
+
 <script type="importmap">
-{
-  "imports": {
-    "three": "../libs/three.module.js",
-    "three/addons/": "../libs/"
+  {
+    "imports": {
+      "three": "https://threejs.org/build/three.module.js",
+      "three/addons/": "https://threejs.org/examples/jsm/",
+      "three/examples/jsm/": "https://threejs.org/examples/jsm/"
+    }
   }
-}
 </script>
 
 <script type="module">
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/OrbitControls.js';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 /* ================= 基础参数 ================= */
 const N_TABLES   = 8;      // 台子数量
