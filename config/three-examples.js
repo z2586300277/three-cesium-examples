@@ -166,6 +166,14 @@ export default [
                 image: HOST + 'threeExamples/application/700stars.jpg',
             },
             {
+                id: 'Dafeiyu',
+                name: 'DeepSeek 大肥🐟',
+                name_en: 'Dafeiyu',
+                author: 'huan_meng_hai_yan',
+                htmlUrl: HOST + 'threeExamples/shader/Dafeiyu.html',
+                image: HOST + 'threeExamples/shader/Dafeiyu.webp',
+            },
+            {
                 id: 'cityBlendLight',
                 name: '城市混合扫光',
                 name_en: 'City Blend',
@@ -1304,6 +1312,14 @@ export default [
                 author: 'z2586300277',
                 codeUrl: HOST + 'threeExamples/particle/steamParticle.js',
                 image: HOST + 'threeExamples/particle/steamParticle.jpg',
+            },
+            {
+                id: 'starPoints',
+                name: '星空粒子',
+                name_en: 'Star Points',
+                author: 'huan_meng_hai_yan',
+                codeUrl: HOST + 'threeExamples/particle/StarPoints.js',
+                image: HOST + 'threeExamples/particle/StarPoints.webp',
             }
         ]
     },
@@ -1350,6 +1366,14 @@ export default [
                 author: 'z2586300277',
                 codeUrl: HOST + 'threeExamples/application/z2586300277.js',
                 image: HOST + 'threeExamples/application/z2586300277.jpg',
+            },
+            {
+                id: 'roboticArmDemo',
+                name: '简易六轴机械臂',
+                name_en: 'RoboticArmDemo',
+                author: 'huan_meng_hai_yan',
+                htmlUrl: HOST + 'threeExamples/application/RoboticArm.html',
+                image: HOST + 'threeExamples/application/RoboticArm.webp',
             },
 
             {

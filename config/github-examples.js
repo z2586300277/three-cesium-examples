@@ -48,6 +48,23 @@ export default [
                 openUrl: 'https://threeui.com/',
                 githubUrl: 'https://github.com/MengTo/threeui',
                 image: 'https://openthree.github.io/three-github-examples/images/Ai-three-ui.webp'
+            },
+            {
+                id: 'threejsai',
+                name: 'ThreejsAI',
+                name_en: 'ThreejsAI',
+                tag: 'AI',
+                openUrl: 'https://threejsai.com/',
+                image: 'https://openthree.github.io/three-github-examples/images/threejsai.webp'
+            },
+            {
+                id: 'gpt-6-astra',
+                name: 'gpt-6-astra',
+                name_en: 'gpt-6-astra',
+                tag: 'AI',
+                openUrl: 'https://www.tripo3d.ai/3d-prompts/models/gpt-6-astra',
+                githubUrl: 'https://github.com/TripoGrowthLab/awesome-astra-prompts',
+                image: 'https://openthree.github.io/three-github-examples/images/awesome-astra-prompts.webp'
             }
         ]
     },
@@ -958,7 +975,7 @@ export default [
         pid: 'digitalTwin',
         name: '数字孪生',
         name_en: 'digitalTwin',
-        order: 25,
+        order: 0,
         children: [
             {
                 id: 'digitalFarm',
@@ -1048,7 +1065,53 @@ export default [
                 githubUrl: 'https://github.com/194048210liang/ThreeJS-Cesium-Stream',
                 openUrl: 'https://threejs-cesium-stream.pages.dev/',
                 image: 'https://raw.githubusercontent.com/194048210liang/ThreeJS-Cesium-Stream/main/src/assets/cesium3.png'
-            }
+            },
+            {
+                id: 'sewage-treatment-plant',
+                name: '污水处理厂',
+                name_en: 'sewage-treatment-plant',
+                tip: '这是一个基于 Vue 3、Vite、Three.js 和 Ant Design Vue 开发的污水处理厂三维可视化项目，面向智慧水务场景。项目围绕厂区三维模型、工艺辅助面板、历史数据、巡检人员、植被、水面材质和标签信息展示，提供完整的厂区场景加载与交互。功能包括三维场景展示、模型与贴图资源管理、水面材质、围栏、标签、进度条和速度控制等 Three.js 交互模块，以及首页数据看板、工艺辅助和历史数据等业务视图。项目使用 ECharts 和 Less，并包含 Netlify 部署配置。注意：主模型文件超过 GitHub 单文件限制，需手动放回或使用 Git LFS。适合需要构建工业三维可视化界面的开发者参考。',
+                author: 'AUTO',
+                openUrl: 'https://sewage-treatment-plant.netlify.app/#/',
+                githubUrl: 'https://github.com/cfy1126/sewage-treatment-plant',
+                image: 'https://openthree.github.io/three-github-examples/' + 'images/sewage-treatment-plant.webp',
+            },
+            {
+                id: 'hospital-twin',
+                name: 'hospital-twin',
+                name_en: 'hospital-twin',
+                author: 'AUTO',
+                openUrl: 'https://xxcool.github.io/hospital-twin/',
+                githubUrl: 'https://github.com/agentthink/hospital-digital-dashboard',
+                image: 'https://openthree.github.io/three-github-examples/' + 'images/hospital-twin.webp',
+            },
+            {
+                id: 'three-screen-lab',
+                name: 'three-screen-lab',
+                name_en: 'three-screen-lab',
+                author: 'AUTO',
+                openUrl: 'https://yinweinidongle.github.io/screen-picture-demo/home.html',
+                githubUrl: 'https://github.com/agentthink/three-screen-lab',
+                image: 'https://openthree.github.io/three-github-examples/' + 'images/three-screen-lab.webp',
+            },
+            {
+                id: 'floorplan-3d',
+                name: 'floorplan-3d',
+                name_en: 'floorplan-3d',
+                author: 'AUTO',
+                openUrl: 'https://wy51ai.github.io/floorplan-3d',
+                githubUrl: 'https://github.com/wy51ai/floorplan-3d',
+                image: 'https://openthree.github.io/three-github-examples/' + 'images/floorplan-3d.webp',
+            },
+            {
+                id: 'terra-world-atlas',
+                name: 'terra-world-atlas',
+                name_en: 'terra-world-atlas',
+                author: 'AUTO',
+                openUrl: 'https://g2657.github.io/terra-world-atlas/',
+                githubUrl: 'https://github.com/Davin-96/terra-world-atlas',
+                image: 'https://openthree.github.io/three-github-examples/' + 'images/terra-world-atlas.webp',
+            },
         ]
     },
     {
