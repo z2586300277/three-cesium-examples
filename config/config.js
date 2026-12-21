@@ -104,6 +104,14 @@ window.THREE_CESIUM_NAVIGATION = [
     }
 ]
 
+fetch('https://z2586300277.github.io/file-server/editor-scenes.json').then(res => res.json()).then(json => threeExamples.splice(1, 0, {
+    pid: 'Ai_Editor', name: 'Ai 编辑器', name_en: 'Ai Editor', children: json.map(item => ({
+        id: item.id, name: item.name, tag: 'Ai Editor',
+        openUrl: 'https://ylfq.github.io/three-editor/#/editor?sceneId=' + item.id,
+        image: 'https://z2586300277.github.io/file-server' + item.cover
+    }))
+})).catch(err => { })
+
 window.THREE_CESIUM_AUTHORS = threeCesiumAuthors // 作者
 
 /* 语言切换 */
