@@ -1,5 +1,24 @@
 import { HOST, FILE_HOST } from './host.js'
 
+const EDITOR_CACHE_KEY = 'AI_EDITOR_EXAMPLES'
+const EDITOR_EXAMPLES = { pid: 'Ai_Editor', name: 'Ai 编辑器', name_en: 'Ai Editor', children: [] }
+try {
+    const cached = JSON.parse(localStorage.getItem(EDITOR_CACHE_KEY))
+    if (Array.isArray(cached)) EDITOR_EXAMPLES.children = cached.filter(item => item && typeof item === 'object')
+} catch { }
+fetch('https://z2586300277.github.io/file-server/editor-scenes.json')
+    .then(res => res.ok ? res.json() : null)
+    .then(json => {
+        if (!Array.isArray(json)) return
+        const arr = json.map(item => ({
+            id: item.id, name: item.name, tag: 'Ai Editor', author: 'z2586300277',
+            openUrl: 'https://ylfq.github.io/three-editor/#/editor?sceneId=' + item.id,
+            image: 'https://z2586300277.github.io/file-server' + item.cover
+        }))
+        localStorage.setItem(EDITOR_CACHE_KEY, JSON.stringify(arr))
+    })
+    .catch(() => { })
+
 export default [
     {
         pid: 'friendStation',
@@ -94,6 +113,8 @@ export default [
 
         ]
     },
+
+    EDITOR_EXAMPLES,
 
     {
         gid: 'effectGroup',
