@@ -166,6 +166,14 @@ export default [
                 image: HOST + 'threeExamples/application/700stars.jpg',
             },
             {
+                id: 'Dafeiyu',
+                name: 'DeepSeek 大肥🐟',
+                name_en: 'Dafeiyu',
+                author: 'huan_meng_hai_yan',
+                htmlUrl: HOST + 'threeExamples/shader/Dafeiyu.html',
+                image: HOST + 'threeExamples/shader/Dafeiyu.webp',
+            },
+            {
                 id: 'cityBlendLight',
                 name: '城市混合扫光',
                 name_en: 'City Blend',
